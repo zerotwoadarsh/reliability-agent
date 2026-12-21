@@ -1,4 +1,4 @@
-dbt-postgres
+dbt-postgres>=1.9,<1.11
 chromadb
 openai
 slack-bolt
