@@ -1,0 +1,12 @@
+.env
+*.db
+__pycache__/
+*.pyc
+.venv/
+venv/
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+chroma_store/
+airflow/.astro/
+.DS_Store

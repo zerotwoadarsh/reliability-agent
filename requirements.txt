@@ -1,0 +1,12 @@
+dbt-postgres
+chromadb
+openai
+slack-bolt
+fastapi
+uvicorn
+PyGithub
+pandas
+numpy
+faker
+python-dotenv
+pyyaml

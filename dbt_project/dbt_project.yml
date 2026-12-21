@@ -1,0 +1,31 @@
+
+name: sport24
+version: "1.0.0"
+config-version: 2
+profile: sport24
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+
+seeds:
+  sport24:
+    raw_sessions:
+      +column_types:
+        session_id: varchar(50)
+        airline: varchar(50)
+        flight_date: date
+        content_id: varchar(20)
+        session_start: timestamp
+        session_end: timestamp
+        views: integer
+        unique_viewers: integer
+        impressions: integer
+        is_imputed: boolean
+
+models:
+  sport24:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: table

@@ -1,0 +1,38 @@
+version: 2
+
+models:
+  - name: stg_sessions
+    description: Cleaned session-level viewership, one row per session.
+    columns:
+      - name: session_id
+        data_tests:
+          - unique
+          - not_null
+      - name: airline
+        data_tests:
+          - not_null
+          - accepted_values:
+              values:
+                - AeroNova
+                - SkyBridge
+                - PacificWings
+                - GulfStream
+                - DesertJet
+                - NordAir
+                - AlpineAir
+                - SavannaAir
+      - name: flight_date
+        data_tests:
+          - not_null
+      - name: session_start
+        data_tests:
+          - not_null
+      - name: session_end
+        data_tests:
+          - not_null
+      - name: views
+        data_tests:
+          - not_null
+      - name: impressions
+        data_tests:
+          - not_null

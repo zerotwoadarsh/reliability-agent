@@ -1,0 +1,6 @@
+services:
+  scheduler:
+    volumes:
+      - /Users/adarshkushwaha/Projects/reliability-agent-demo/dbt_project:/usr/local/airflow/include/dbt:rw
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

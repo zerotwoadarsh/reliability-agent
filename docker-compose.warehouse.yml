@@ -1,0 +1,18 @@
+services:
+  warehouse:
+    image: postgres:16
+    container_name: sport24_warehouse
+    environment:
+      POSTGRES_DB: sport24
+      POSTGRES_USER: dbt_user
+      POSTGRES_PASSWORD: dbt_password
+    ports:
+      - "5433:5432"   # 5433 on host: Astro's Airflow metadata DB uses 5432
+    volumes:
+      - warehouse_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dbt_user -d sport24"]
+      interval: 5s
+      retries: 10
+volumes:
+  warehouse_data:

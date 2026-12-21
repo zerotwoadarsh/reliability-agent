@@ -1,0 +1,34 @@
+version: 2
+
+models:
+  - name: fct_session_days
+    description: Sessions split at midnight, one row per session per calendar day.
+    columns:
+      - name: session_id
+        data_tests: [not_null]
+      - name: activity_date
+        data_tests: [not_null]
+      - name: minutes_on_day
+        data_tests: [not_null]
+
+  - name: fct_daily_kpis
+    description: Daily KPIs per airline.
+    columns:
+      - name: airline
+        data_tests: [not_null]
+      - name: flight_date
+        data_tests: [not_null]
+      - name: views
+        data_tests: [not_null]
+      - name: unique_viewers
+        data_tests: [not_null]
+
+  - name: fct_monthly_kpis
+    description: Monthly KPIs per airline, including completeness (days_with_data vs days_in_month).
+    columns:
+      - name: airline
+        data_tests: [not_null]
+      - name: month_start
+        data_tests: [not_null]
+      - name: views
+        data_tests: [not_null]

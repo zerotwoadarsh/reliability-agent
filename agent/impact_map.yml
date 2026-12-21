@@ -1,0 +1,30 @@
+dags:
+  sport24_daily:
+    description: Nightly refresh of daily viewership KPIs
+    dashboards: [Daily Viewership Dashboard]
+  sport24_monthly:
+    description: Monthly viewership load and reporting
+    dashboards: [Monthly Executive Report, Daily Viewership Dashboard]
+
+models:
+  stg_sessions: [Daily Viewership Dashboard, Monthly Executive Report]
+  fct_session_days: [Engagement Deep Dive]
+  fct_daily_kpis: [Daily Viewership Dashboard]
+  fct_monthly_kpis: [Monthly Executive Report]
+
+dashboards:
+  Daily Viewership Dashboard:
+    owner: Priya Nair (Content Analytics)
+    channel: data-business-updates
+    refresh_time: "07:00 IST"
+    audience: Content and partnerships teams
+  Monthly Executive Report:
+    owner: Rahul Mehta (Business Insights)
+    channel: data-business-updates
+    refresh_time: "5th of each month"
+    audience: Leadership and airline account managers
+  Engagement Deep Dive:
+    owner: Priya Nair (Content Analytics)
+    channel: data-business-updates
+    refresh_time: "07:30 IST"
+    audience: Product team
