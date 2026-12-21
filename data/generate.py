@@ -60,7 +60,7 @@ def generate(seed: int) -> pd.DataFrame:
             for i in range(1, n_sessions + 1):
                 start = midnight + timedelta(minutes=int(rng.integers(0, 1440)))
                 end = start + timedelta(minutes=int(rng.integers(15, 181)))  # some cross midnight
-                views = max(1, int(rng.poisson(BASE_VIEWS * scale)))
+                views = max(1, int(rng.poisson(BASE_VIEWS * size)))
                 unique = max(1, int(views * rng.uniform(0.6, 0.9)))
                 impressions = max(views, int(views * rng.uniform(1.5, 3.0)))
                 rows.append({

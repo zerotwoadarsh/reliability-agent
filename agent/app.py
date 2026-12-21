@@ -9,6 +9,7 @@ from fastapi import BackgroundTasks, FastAPI
 from pydantic import BaseModel
 from slack_bolt import App as BoltApp
 from slack_bolt.adapter.socket_mode import SocketModeHandler
+from agent.modules import detect, loop, resolve
 
 from agent.core import memory
 from agent.core.config import env
@@ -98,7 +99,15 @@ def dag_success(p: SuccessPayload, background: BackgroundTasks):
     return {"status": "accepted"}
 
 
+class BriefingPayload(BaseModel):
+    month: str | None = None        # "2026-11"; empty means the latest month
+    dag_id: str | None = None
+    run_id: str | None = None
+
+
 @app.post("/briefing")
-def briefing():
-    """Phase 5 stub."""
-    return {"status": "not implemented yet"}
+def briefing(background: BackgroundTasks, p: BriefingPayload | None = None):
+    """Post-load briefing. Returns immediately; the checks and the AI write-up run in the background."""
+    p = p or BriefingPayload()
+    background.add_task(detect.handle_briefing, p.month, p.dag_id, p.run_id)
+    return {"status": "accepted"}

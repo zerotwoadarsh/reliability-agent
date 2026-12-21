@@ -41,3 +41,7 @@ def notify_failure(context):
 def notify_success(**context):
     dag_id, run_id, _ = _ids(context)
     _post("/dag_success", {"dag_id": dag_id or "unknown", "run_id": run_id})
+
+def request_briefing(**context):
+    dag_id, run_id, _ = _ids(context)
+    _post("/briefing", {"dag_id": dag_id, "run_id": run_id})

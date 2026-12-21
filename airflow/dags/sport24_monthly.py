@@ -12,12 +12,12 @@ except ImportError:
     from airflow.operators.bash import BashOperator
     from airflow.operators.python import PythonOperator
 
-from callbacks import notify_failure, notify_success
+from callbacks import notify_failure, notify_success, request_briefing
 from dbt_common import DBT_ENV, dbt
 
 with DAG(
     dag_id="sport24_monthly",
-    description="Monthly load: check source, load, build; last task will call /briefing (Phase 5)",
+    description="Monthly load: check source, load, build, then ask the agent for the data-load briefing",
     start_date=datetime(2026, 1, 1),
     schedule=None,                     # triggered manually for the demo
     catchup=False,
@@ -50,10 +50,8 @@ with DAG(
         append_env=True,
     )
 
-    post_load_briefing = BashOperator(
-        task_id="post_load_briefing",
-        bash_command='echo "TODO Phase 5: POST http://host.docker.internal:8000/briefing"',
-    )
+    # Fire-and-forget: a briefing problem must never fail the pipeline
+    post_load_briefing = PythonOperator(task_id="post_load_briefing", python_callable=request_briefing)
 
     notify_ok = PythonOperator(task_id="notify_success", python_callable=notify_success)
 

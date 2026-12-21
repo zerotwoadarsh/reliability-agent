@@ -193,3 +193,12 @@ def search_similar(query: str, k: int = 3) -> list[dict]:
         }
         for i in range(n)
     ]
+
+def open_detect_incidents(month: str) -> list[dict]:
+    """Open Detect incidents for a month like '2026-11' (matched on the stored diagnosis JSON)."""
+    with _conn() as c:
+        rows = c.execute(
+            "SELECT * FROM incidents WHERE source='detect' AND status!='resolved' AND diagnosis LIKE ?",
+            (f'%"month": "{month}"%',),
+        ).fetchall()
+    return [dict(r) for r in rows]

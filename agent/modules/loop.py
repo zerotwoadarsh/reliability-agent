@@ -125,8 +125,24 @@ def propose(diag: dict, cat: dict, existing: dict, singular: list[str]) -> dict:
 
 _MISSING_COL = re.compile(r'column "?([a-z_][a-z0-9_]*)"? does not exist', re.I)
 
+def defining_model(col: str, project: Path) -> str | None:
+    """The staging model whose SQL defines/selects the column. Read from source, so it is stable
+    even while the warehouse still holds a half-broken build."""
+    pat = re.compile(rf"\b{re.escape(col)}\b")
+    for f in sorted((project / "models" / "staging").rglob("*.sql")):
+        if pat.search(f.read_text()):
+            return f.stem
+    return None
 
-def fallback_spec(diag: dict, cat: dict) -> dict | None:
+
+def _owner(col: str, cat: dict, project: Path | None) -> str | None:
+    owner = defining_model(col, project) if project else None
+    if owner:
+        return owner
+    owners = sorted((n for n, cols in cat.items() if col in cols), key=lambda n: (not n.startswith("stg_"), n))
+    return owners[0] if owners else None
+
+def fallback_spec(diag: dict, cat: dict, project: Path | None = None) -> dict | None:
     """Deterministic, pre-verified test for the renamed/missing-column scenario."""
     if diag.get("category") != "code_change":
         return None
@@ -134,16 +150,31 @@ def fallback_spec(diag: dict, cat: dict) -> dict | None:
     if not m:
         return None
     col = m.group(1).lower()
-    owners = sorted((n for n, cols in cat.items() if col in cols), key=lambda n: (not n.startswith("stg_"), n))
-    if not owners:
+    owner = _owner(col, cat, project)
+    if not owner:
         return None
     return {
-        "template": "column_exists", "model": owners[0], "columns": [col], "max_null_share": None,
-        "rationale": f"A rename or removal of `{col}` in `{owners[0]}` broke downstream models. "
+        "template": "column_exists", "model": owner, "columns": [col], "max_null_share": None,
+        "rationale": f"A rename or removal of `{col}` in `{owner}` broke downstream models. "
                      "This test fails at the source next time.",
-        "pr_title": f"Add column contract test for {owners[0]}.{col}",
+        "pr_title": f"Add column contract test for {owner}.{col}",
     }
 
+
+def retarget(spec: dict, cat: dict, project: Path | None = None) -> dict:
+    """A column test belongs on the model that DEFINES the column, not on a downstream mart."""
+    if spec.get("template") != "column_exists" or not spec.get("columns"):
+        return spec
+    col = spec["columns"][0]
+    owner = _owner(col, cat, project)
+    if owner and owner != spec.get("model"):
+        return {
+            **spec, "model": owner,
+            "rationale": f"A rename or removal of `{col}` in `{owner}` broke downstream models. "
+                         "This test fails at the source next time.",
+            "pr_title": f"Add column contract test for {owner}.{col}",
+        }
+    return spec
 
 # ---------- validation of the proposal ----------
 def check_spec(spec: dict, cat: dict) -> str | None:
@@ -184,7 +215,7 @@ def covered_by(spec: dict, existing: dict, project: Path, filename: str) -> str 
     if (project / REGRESSION_SUBDIR / filename).exists():
         return f"the regression test `{filename}` already exists"
     have = lambda c: existing.get((m, c), [])      # noqa: E731
-    if t == "column_exists" and have(cols[0]):
+    if t == "column_exists" and m.startswith("stg_") and have(cols[0]):
         names = ", ".join(f"{x}_{m}_{cols[0]}" for x in have(cols[0]))
         return f"`{m}.{cols[0]}` is already tested (`{names}`), and that test fails if the column goes missing"
     if t == "no_duplicate_rows" and len(cols) == 1 and "unique" in have(cols[0]):
@@ -267,6 +298,14 @@ def attempt(spec: dict, incident_id: int, project: Path, cat: dict, existing: di
     if spec.get("template") == "no_test_needed":
         return Result("skipped", spec.get("rationale", "No code test would have prevented this."), spec=spec)
     err = check_spec(spec, cat)
+    m, cols = spec.get("model"), spec.get("columns") or []
+    if spec.get("template") == "column_exists" and m in cat and cols and cols[0] not in cat[m] and m.startswith("stg_"):
+        return Result(
+            "failed",
+            f"`{m}` in the warehouse does not currently have `{cols[0]}`, so the test cannot be validated yet. "
+            "Merge the fix, re-run the pipeline until it is green, then click Fix worked again.",
+            spec=spec,
+        )
     if err:
         return Result("failed", f"Invalid test proposal: {err}", spec=spec)
 
@@ -316,10 +355,10 @@ def run(incident_id: int, diag: dict, open_pr: bool = True) -> Result:
         existing = existing_tests(project)
         specs = []
         try:
-            specs.append(propose(diag, cat, existing, singular_tests(project)))
+            specs.append(retarget(propose(diag, cat, existing, singular_tests(project)), cat, project))   # changed
         except Exception as e:  # noqa: BLE001
             print(f"[loop] LLM proposal failed: {type(e).__name__}: {e}")
-        fb = fallback_spec(diag, cat)
+        fb = fallback_spec(diag, cat, project)                                                              # changed
         if fb:
             specs.append(fb)
         if not specs:
