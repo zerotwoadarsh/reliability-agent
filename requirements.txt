@@ -1,10 +1,5 @@
-<<<<<<< HEAD
 dbt-core>=1.12,<1.13
 dbt-postgres>=1.11,<1.12
-=======
-dbt-core>=1.10,<1.11
-dbt-postgres>=1.10,<1.11
->>>>>>> 1a0c6cce6a31617b9dc38fe6d553c812cefc0b92
 sqlglot
 chromadb
 openai
