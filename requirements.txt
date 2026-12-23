@@ -1,4 +1,6 @@
-dbt-postgres>=1.9,<1.11
+dbt-core>=1.12,<1.13
+dbt-postgres>=1.11,<1.12
+sqlglot
 chromadb
 openai
 slack-bolt
